@@ -1,0 +1,381 @@
+
+/* CloudPilot Enterprise Design System */
+
+:root {
+    --cp-bg: #f1f5f9;
+    --cp-surface: #ffffff;
+    --cp-sidebar: #101c30;
+    --cp-primary: #4f46e5;
+    --cp-text: #172b4d;
+    --cp-muted: #64748b;
+    --cp-border: #e2e8f0;
+    --cp-danger: #b91c1c;
+    --cp-radius: 12px;
+}
+
+* {
+    box-sizing: border-box;
+}
+
+body {
+    margin: 0;
+    background: var(--cp-bg);
+    color: var(--cp-text);
+    font-family: Inter, "Segoe UI", Arial, sans-serif;
+    font-size: 14px;
+    line-height: 1.55;
+    -webkit-font-smoothing: antialiased;
+}
+
+h1, h2, h3, h4 {
+    color: var(--cp-text);
+    letter-spacing: -0.025em;
+    line-height: 1.35;
+}
+
+h1 {
+    font-size: 26px;
+    font-weight: 700;
+}
+
+h2 {
+    font-size: 22px;
+    font-weight: 700;
+}
+
+h3 {
+    font-size: 16px;
+    font-weight: 650;
+}
+
+p {
+    line-height: 1.6;
+}
+
+/* Sidebar */
+
+.sidebar {
+    background: var(--cp-sidebar) !important;
+    border-right: 1px solid #263449;
+    color: #cbd5e1;
+}
+
+.sidebar h1,
+.sidebar h2,
+.sidebar h3,
+.sidebar strong {
+    color: #ffffff;
+}
+
+.sidebar nav button,
+.sidebar nav a,
+.sidebar .nav-item {
+    border-radius: 8px;
+    min-height: 42px;
+    font-size: 13px;
+    transition: background 150ms ease;
+}
+
+.sidebar nav button:hover,
+.sidebar nav a:hover,
+.sidebar .nav-item:hover {
+    background: #22324b;
+}
+
+.sidebar .active,
+.sidebar [aria-current="page"] {
+    background: #293b60 !important;
+    color: #ffffff !important;
+}
+
+/* Header and workspace */
+
+.topbar,
+.top-bar {
+    background: #ffffff;
+    border-bottom: 1px solid var(--cp-border);
+}
+
+.main-content,
+.workspace {
+    background: var(--cp-bg);
+}
+
+/* Panels and cards */
+
+.panel,
+.account-card,
+.metric-card,
+.stat-card,
+.resource-table-panel {
+    background: var(--cp-surface);
+    border: 1px solid var(--cp-border);
+    border-radius: var(--cp-radius);
+    box-shadow: 0 2px 5px rgba(15, 23, 42, 0.035);
+}
+
+.panel {
+    padding: 22px;
+}
+
+.panel-heading {
+    margin-bottom: 20px;
+}
+
+.panel-heading h3 {
+    font-size: 17px;
+    font-weight: 650;
+    margin-bottom: 5px;
+}
+
+.panel-heading p {
+    color: var(--cp-muted);
+    font-size: 13px;
+}
+
+/* Form controls */
+
+button,
+input,
+select {
+    font-family: inherit;
+}
+
+input,
+select {
+    border: 1px solid #dbe3ee;
+    border-radius: 8px;
+    min-height: 36px;
+    font-size: 13px;
+}
+
+input:focus,
+select:focus {
+    outline: 2px solid #c7d2fe;
+    outline-offset: 1px;
+}
+
+button {
+    cursor: pointer;
+}
+
+button:focus-visible,
+a:focus-visible {
+    outline: 2px solid #818cf8;
+    outline-offset: 3px;
+}
+
+/* Enterprise data tables */
+
+table {
+    width: 100%;
+    border-collapse: separate;
+    border-spacing: 0;
+    font-size: 13px;
+    font-variant-numeric: tabular-nums;
+}
+
+table thead th {
+    background: #f8fafc;
+    color: #475569;
+    font-size: 12px;
+    font-weight: 650;
+    padding: 14px 16px;
+    text-align: left;
+    border-bottom: 1px solid #dbe3ee;
+}
+
+table tbody td {
+    padding: 15px 16px;
+    border-bottom: 1px solid #edf1f6;
+    color: #334155;
+    vertical-align: middle;
+}
+
+table tbody tr:hover {
+    background: #f8fafc;
+}
+
+table tbody tr:last-child td {
+    border-bottom: 0;
+}
+
+.table-wrap,
+.resource-table-scroll,
+.employee-cost-table-wrap {
+    overflow: auto;
+    border: 1px solid var(--cp-border);
+    border-radius: 9px;
+}
+
+table code {
+    background: #f1f5f9;
+    color: #334155;
+    border-radius: 5px;
+    padding: 3px 6px;
+    font-size: 12px;
+}
+
+/* Employee cost monitoring */
+
+.employee-cost-table-wrap {
+    max-height: 460px;
+}
+
+.employee-cost-table thead th {
+    position: sticky;
+    top: 0;
+    z-index: 2;
+}
+
+.employee-cost-table th:nth-child(2),
+.employee-cost-table td:nth-child(2) {
+    text-align: right;
+}
+
+.employee-cost-table th:last-child,
+.employee-cost-table td:last-child {
+    text-align: right;
+}
+
+.employee-cost-table td:first-child {
+    font-weight: 600;
+}
+
+.employee-cost-table td:nth-child(2) {
+    font-weight: 650;
+}
+
+.employee-cost-table tr.limit-reached td {
+    background: #fef2f2 !important;
+    color: var(--cp-danger) !important;
+    border-bottom-color: #fecaca;
+}
+
+.employee-cost-table tr.limit-reached td:first-child {
+    box-shadow: inset 3px 0 0 #dc2626;
+}
+
+.footnote {
+    color: var(--cp-muted);
+    font-size: 12px;
+    margin-top: 14px;
+}
+
+/* Resource tracking */
+
+.resource-header {
+    margin-bottom: 20px;
+}
+
+.resource-header h2 {
+    font-size: 23px;
+}
+
+.resource-header p {
+    color: var(--cp-muted);
+}
+
+.resource-table {
+    min-width: 1100px;
+}
+
+.resource-table thead th {
+    position: sticky;
+    top: 0;
+    z-index: 2;
+    white-space: nowrap;
+}
+
+.resource-table td {
+    overflow-wrap: anywhere;
+}
+
+.resource-table-scroll {
+    max-height: 620px;
+}
+
+/* Account spending */
+
+.account-card {
+    padding: 22px;
+}
+
+.account-card h3 {
+    font-size: 15px;
+    font-weight: 700;
+}
+
+.account-card strong {
+    font-variant-numeric: tabular-nums;
+}
+
+/* Financial visualizations */
+
+.bar-track {
+    background: #e8edf5;
+    border-radius: 8px;
+    overflow: hidden;
+}
+
+.bar-track > div {
+    border-radius: 8px;
+}
+
+.bar-row {
+    padding-block: 8px;
+}
+
+/* Scrollbars */
+
+::-webkit-scrollbar {
+    width: 7px;
+    height: 7px;
+}
+
+::-webkit-scrollbar-thumb {
+    background: #cbd5e1;
+    border-radius: 10px;
+}
+
+::-webkit-scrollbar-track {
+    background: transparent;
+}
+
+::selection {
+    background: #e0e7ff;
+    color: #312e81;
+}
+
+/* Responsive presentation */
+
+@media (max-width: 768px) {
+    .panel {
+        padding: 15px;
+    }
+
+    h1 {
+        font-size: 22px;
+    }
+
+    h2 {
+        font-size: 19px;
+    }
+
+    table tbody td,
+    table thead th {
+        padding: 12px;
+    }
+
+    .employee-cost-table {
+        min-width: 560px;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    * {
+        scroll-behavior: auto !important;
+        transition: none !important;
+    }
+}
+

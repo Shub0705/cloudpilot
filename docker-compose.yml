@@ -1,0 +1,118 @@
+name: cloudpilot-local
+
+x-backend-common: &backend-common
+  image: cloudpilot/backend:local
+  env_file:
+    - .env
+  environment: &backend-env
+    HOME: /home/appuser
+    AWS_CONFIG_FILE: /home/appuser/.aws/config
+    AWS_DEFAULT_REGION: us-east-1
+    AWS_REGION: us-east-1
+    AWS_SDK_LOAD_CONFIG: "1"
+    AWS_EC2_METADATA_DISABLED: "true"
+    REDIS_URL: redis://redis:6379/1
+    CACHE_ENABLED: "true"
+    PYTHONUNBUFFERED: "1"
+    EMPLOYEE_COST_LIMIT_USD: "50"
+  volumes:
+    - &aws-config ${HOME}/.aws/config:/home/appuser/.aws/config:ro
+    - &aws-cache ${HOME}/.aws/sso/cache:/home/appuser/.aws/sso/cache:rw
+  depends_on:
+    postgres:
+      condition: service_healthy
+    redis:
+      condition: service_healthy
+  restart: unless-stopped
+  networks:
+    - cloudpilot-network
+
+services:
+
+  frontend:
+    image: cloudpilot/frontend:local
+    build:
+      context: ./frontend
+    ports:
+      - "127.0.0.1:8080:80"
+    depends_on:
+      - backend
+    restart: unless-stopped
+    networks:
+      - cloudpilot-network
+
+  backend:
+    <<: *backend-common
+    init: true
+    environment:
+      <<: *backend-env
+      CLOUDTRAIL_DATA_DIR: /app/cloudtrail-data
+      CLOUDTRAIL_REGIONS: ap-northeast-1,ap-northeast-2,ap-northeast-3,ap-south-1,ap-southeast-1,ap-southeast-2,ca-central-1,eu-central-1,eu-north-1,eu-west-1,eu-west-2,eu-west-3,sa-east-1,us-east-1,us-east-2,us-west-1,us-west-2
+      COLLECT_INTERVAL: "43200"
+      COLLECT_INTERVAL_SECONDS: "43200"
+    volumes:
+      - *aws-config
+      - *aws-cache
+      - cloudtrail-data:/app/cloudtrail-data
+    build:
+      context: ./backend
+    ports:
+      - "127.0.0.1:8000:8000"
+    mem_limit: 1g
+    healthcheck:
+      test:
+        - CMD
+        - python
+        - -c
+        - "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/api/health', timeout=5)"
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 30s
+
+  postgres:
+    image: postgres:16
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+      POSTGRES_DB: ${POSTGRES_DB}
+    volumes:
+      - postgres-data:/var/lib/postgresql/data
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $$POSTGRES_USER -d $$POSTGRES_DB"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    networks:
+      - cloudpilot-network
+
+  redis:
+    image: redis:7.4-alpine
+    command:
+      - redis-server
+      - --maxmemory
+      - 256mb
+      - --maxmemory-policy
+      - allkeys-lru
+      - --save
+      - ""
+      - --appendonly
+      - "no"
+    mem_limit: 384m
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      timeout: 3s
+      retries: 5
+    networks:
+      - cloudpilot-network
+
+volumes:
+  postgres-data:
+  cloudtrail-data:
+
+networks:
+  cloudpilot-network:
+    driver: bridge
