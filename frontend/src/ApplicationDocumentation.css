@@ -203,3 +203,37 @@
     }
 }
 
+
+.cp-doc-command {
+    position: relative;
+    background: #101c30;
+    border-radius: 8px;
+    margin: 16px 0;
+    padding: 42px 18px 18px;
+}
+
+.cp-doc-command pre {
+    color: #e2e8f0;
+    font-family: Consolas, monospace;
+    font-size: 12px;
+    line-height: 1.8;
+    overflow-x: auto;
+    margin: 0;
+}
+
+.cp-doc-command button {
+    position: absolute;
+    top: 10px;
+    right: 12px;
+    background: #293b60;
+    color: #ffffff;
+    border: 1px solid #475569;
+    border-radius: 5px;
+    padding: 5px 12px;
+    font-size: 11px;
+    cursor: pointer;
+}
+
+.cp-doc-command button:hover {
+    background: #405579;
+}

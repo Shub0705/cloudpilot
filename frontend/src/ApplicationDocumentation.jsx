@@ -1,3 +1,4 @@
+import AwsHandoverGuide from "./AwsHandoverGuide";
 import "./ApplicationDocumentation.css";
 
 const sections = [
@@ -9,7 +10,8 @@ const sections = [
   ["billing", "AWS Billing Collection"],
   ["storage", "Database and Cache"],
   ["request", "Request and Response Flow"],
-  ["limitations", "Data Coverage and Limitations"]
+  ["limitations", "Data Coverage and Limitations"],
+  ["aws-handover", "AWS Authentication and Handover"]
 ];
 
 function Flow({ steps }) {
@@ -454,7 +456,8 @@ export default function ApplicationDocumentation() {
 
           </Section>
 
-        </article>
+        <AwsHandoverGuide />
+</article>
       </div>
 
     </div>
