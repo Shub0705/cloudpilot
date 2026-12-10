@@ -1,3 +1,4 @@
+import ApplicationDocumentation from "./ApplicationDocumentation";
 import EmployeeCostOverview from "./EmployeeCostOverview";
 import ResourceTrackingRows from "./ResourceTrackingRows";
 import { useEffect, useMemo, useState } from "react";
@@ -538,7 +539,18 @@ function App() {
               ● {errors.length ? "Partial connectivity" : "API connected"}
             </span>
           </div>
-          <button className="nav-item"><Settings size={18} /> Settings</button>
+          
+<button
+  type="button"
+  className={`nav-item ${page === "Settings" ? "selected" : ""}`}
+  onClick={() => {
+    setPage("Settings");
+    setSidebarOpen(false);
+  }}
+>
+  <Settings size={18} /> Settings
+</button>
+
           <div className="profile">
             <div className="avatar">AD</div>
             <div><strong>Admin User</strong><span>Administrator</span></div>
@@ -913,7 +925,9 @@ function App() {
             </section>
           </>}
 
-          {page === "Employees" && <section className="panel">
+          {page === "Settings" && <ApplicationDocumentation />}
+
+{page === "Employees" && <section className="panel">
             <PanelTitle title="Employee Activity Directory" subtitle="Verified Identity Center users observed in CloudTrail" />
             <p className="employee-cache-notice">This frontend temporarily remembers observed employees in this browser for up to 90 days. It is not yet a central employee directory.</p>
             <div className="employee-directory-layout">
