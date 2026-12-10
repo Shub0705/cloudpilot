@@ -8,7 +8,7 @@ function Command({ code }) {
       await navigator.clipboard.writeText(code);
       setMessage("Copied");
     } catch {
-      setMessage("Select and copy manually");
+      setMessage("Copy manually");
     }
   }
 
@@ -22,6 +22,31 @@ function Command({ code }) {
   );
 }
 
+function Table({ headers, rows }) {
+  return (
+    <div className="cp-doc-table-wrap">
+      <table className="cp-doc-table">
+        <thead>
+          <tr>
+            {headers.map(header => (
+              <th key={header}>{header}</th>
+            ))}
+          </tr>
+        </thead>
+        <tbody>
+          {rows.map((row, index) => (
+            <tr key={index}>
+              {row.map((cell, i) => (
+                <td key={i}>{cell}</td>
+              ))}
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+  );
+}
+
 export default function AwsHandoverGuide() {
   return (
     <section id="aws-handover" className="cp-doc-section">
@@ -29,163 +54,242 @@ export default function AwsHandoverGuide() {
       <h2>10. AWS Authentication and Employee Handover</h2>
 
       <p>
-        This guide explains how an authorized employee
-        can maintain CloudPilot, configure AWS SSO,
-        collect AWS data and safely update the application.
+        CloudPilot supports AWS authentication through
+        named AWS profiles. Authorized employees can
+        configure their own AWS access without changing
+        the application functionality or existing database.
       </p>
 
       <h3>10.1 Daily Morning Authentication</h3>
 
       <p>
         Open the WSL terminal on the machine hosting
-        CloudPilot. Renew AWS SSO authentication whenever
-        the existing sessions expire.
+        CloudPilot. Check the available profiles and
+        renew expired AWS SSO sessions.
       </p>
 
       <Command code={`aws configure list-profiles
 
-aws sso login --profile shubham-karale@infononprod-407125827522
+aws sso login --profile YOUR_PROFILE_NAME_1
 
-aws sso login --profile shubham.karale@infoclientenv-615167489437
+aws sso login --profile YOUR_PROFILE_NAME_2
 
-aws sso login --profile aws_read_only_access_ae_non_prod-381491913668
+aws sso login --profile YOUR_PROFILE_NAME_3
 
-aws sso login --profile aws_read_only_access_ae_prod-654654524404`} />
+aws sso login --profile YOUR_PROFILE_NAME_4`} />
 
       <p>
-        Complete the browser authentication using your
-        authorized company identity. Do not share another
-        employee's credentials or cached SSO tokens.
+        Replace YOUR_PROFILE_NAME with your configured
+        AWS profile name. Complete authentication using
+        your own authorized company identity.
       </p>
 
       <h3>10.2 Verify AWS Account Access</h3>
 
       <Command code={`for PROFILE in \\
-  shubham-karale@infononprod-407125827522 \\
-  shubham.karale@infoclientenv-615167489437 \\
-  aws_read_only_access_ae_non_prod-381491913668 \\
-  aws_read_only_access_ae_prod-654654524404
+  YOUR_PROFILE_NAME_1 \\
+  YOUR_PROFILE_NAME_2 \\
+  YOUR_PROFILE_NAME_3 \\
+  YOUR_PROFILE_NAME_4
 do
   echo "Checking $PROFILE"
   aws sts get-caller-identity --profile "$PROFILE"
 done`} />
 
       <p>
-        Verify that the returned AWS account matches
-        the intended account before collecting data.
+        Verify that each profile returns the expected
+        AWS account ID.
       </p>
 
       <h3>10.3 Configuration File Locations</h3>
 
-      <div className="cp-doc-table-wrap">
-        <table className="cp-doc-table">
-          <thead>
-            <tr>
-              <th>File or Directory</th>
-              <th>Purpose</th>
-            </tr>
-          </thead>
-          <tbody>
-            <tr>
-              <td>~/.aws/config</td>
-              <td>Local AWS SSO profile configuration</td>
-            </tr>
-            <tr>
-              <td>~/.aws/sso/cache/</td>
-              <td>Temporary SSO authentication tokens</td>
-            </tr>
-            <tr>
-              <td>backend/app/accounts.py</td>
-              <td>AWS account and profile mappings</td>
-            </tr>
-            <tr>
-              <td>backend/app/routes/employee_costs.py</td>
-              <td>Employee cost logic; check additional profile references</td>
-            </tr>
-            <tr>
-              <td>docker-compose.yml</td>
-              <td>Container configuration and AWS bind mounts</td>
-            </tr>
-            <tr>
-              <td>backend/supervisord.conf</td>
-              <td>Backend worker process configuration</td>
-            </tr>
-            <tr>
-              <td>.env</td>
-              <td>Local application environment configuration</td>
-            </tr>
-          </tbody>
-        </table>
-      </div>
+      <Table
+        headers={["Location", "Purpose"]}
+        rows={[
+          ["~/.aws/config", "AWS profile and SSO configuration"],
+          ["~/.aws/credentials", "Access key credentials, if used"],
+          ["~/.aws/sso/cache/", "Temporary SSO authentication tokens"],
+          ["backend/app/accounts.py", "AWS account and profile mapping"],
+          ["docker-compose.yml", "AWS configuration mounts"]
+        ]}
+      />
 
-      <h3>10.4 New Employee SSO Setup</h3>
+      <h3>10.4 Method 1 — AWS SSO Authentication</h3>
 
       <p>
-        Obtain approved AWS IAM Identity Center access
-        to the required accounts before configuring SSO.
-        Use the assigned read-only permission sets where
-        appropriate.
+        Configure AWS SSO using your authorized
+        company account and assigned permission set.
       </p>
 
-      <Command code={`aws configure sso
-
-aws configure list-profiles
-
-aws sso login --profile YOUR_NEW_PROFILE
-
-aws sts get-caller-identity --profile YOUR_NEW_PROFILE`} />
+      <Command code={`aws configure sso`} />
 
       <p>
-        Repeat configuration and verification for all
-        required AWS accounts.
+        Enter the company SSO start URL, SSO region,
+        AWS account, permission set and profile name.
+        Repeat for all four AWS accounts.
       </p>
 
-      <h3>10.5 Change AWS Profiles in CloudPilot</h3>
+      <Command code={`aws configure list-profiles
+
+aws sso login --profile YOUR_PROFILE_NAME
+
+aws sts get-caller-identity --profile YOUR_PROFILE_NAME`} />
+
+      <h3>10.5 Method 2 — AWS Access Key Authentication</h3>
+
+      <p>
+        Use this method only when access key
+        authentication is authorized by the company.
+        AWS SSO and temporary credentials are preferred
+        over long-lived access keys.
+      </p>
+
+      <Command code={`aws configure --profile YOUR_PROFILE_NAME_1
+
+aws configure --profile YOUR_PROFILE_NAME_2
+
+aws configure --profile YOUR_PROFILE_NAME_3
+
+aws configure --profile YOUR_PROFILE_NAME_4`} />
+
+      <p>
+        Enter the AWS Access Key ID, Secret Access Key,
+        default region and output format when prompted.
+      </p>
+
+      <Command code={`AWS Access Key ID: YOUR_ACCESS_KEY
+AWS Secret Access Key: YOUR_SECRET_KEY
+Default region name: us-east-1
+Default output format: json`} />
+
+      <p>
+        These are example placeholders. Never place
+        actual access keys or secret keys inside
+        frontend code, backend source code, documentation
+        or GitHub.
+      </p>
+
+      <p>
+        AWS CLI stores named access key credentials
+        in the local credentials file. Temporary
+        credentials also require a session token
+        and renewal before expiration.
+      </p>
+
+      <Command code={`chmod 600 ~/.aws/credentials
+
+aws sts get-caller-identity --profile YOUR_PROFILE_NAME`} />
+
+      <h3>10.6 Change AWS Profiles in CloudPilot</h3>
+
+      <Table
+        headers={["Location", "Required change"]}
+        rows={[
+          ["~/.aws/config", "Configure your AWS profiles"],
+          ["backend/app/accounts.py", "Replace profile names in account mappings"],
+          ["docker-compose.yml", "Verify authentication file mounts"]
+        ]}
+      />
 
       <Command code={`cd ~/cloudpilot
-
-git status
-
-git switch -c fix/aws-profile-configuration
 
 nano backend/app/accounts.py`} />
 
       <p>
-        Replace old profile names with the newly
-        configured profile names. Keep the intended
-        AWS account mappings unchanged unless an
-        account migration is authorized.
-      </p>
-
-      <Command code={`grep -RInE 'shubham-karale@|shubham.karale@|aws_read_only_access_ae_' backend/app docker-compose.yml`} />
-
-      <p>
-        Review additional profile references and update
-        active mappings consistently. Also update the
-        profile names shown in this handover guide.
+        Replace existing profile names with your
+        configured profile names. Keep the AWS account
+        IDs unchanged when accessing the same accounts.
+        Check for additional profile references elsewhere
+        in the backend before deployment.
       </p>
 
       <p>
-        If the new employee uses the same local profile
-        names with their own authorized SSO configuration,
-        backend source changes may not be required.
+        Recommended standard profile names:
       </p>
 
-      <h3>10.6 AWS Authentication Inside Docker</h3>
+      <Table
+        headers={["AWS Account", "Suggested Profile"]}
+        rows={[
+          ["INFO NON PROD", "info-nonprod"],
+          ["INFO CLIENT ENVIRONMENT", "info-clientenv"],
+          ["AE NON PROD", "ae-nonprod"],
+          ["AE PROD", "ae-prod"]
+        ]}
+      />
 
       <p>
-        Docker Compose mounts the local AWS configuration
-        and SSO cache into the backend container.
-        Boto3 uses these profiles to authenticate AWS
-        API requests.
+        These are suggested names, not necessarily
+        the currently configured profile names.
+        After standardizing the application mappings,
+        future employees can reuse these names with
+        their own authorized credentials.
       </p>
+
+      <h3>10.7 Docker Authentication Configuration</h3>
+
+      <p>
+        AWS configuration is maintained outside the
+        application source. Docker Compose provides
+        the backend with access to the required files.
+      </p>
+
+      <Command code={`cd ~/cloudpilot
+
+nano docker-compose.yml`} />
+
+      <p>
+        For SSO authentication, retain the existing
+        AWS configuration and SSO cache mounts.
+        For access key authentication, ensure that
+        the local credentials file is also mounted.
+      </p>
+
+      <p>
+        Example entries inside the existing backend
+        volumes section:
+      </p>
+
+      <Command code={`- \${HOME}/.aws/config:/home/appuser/.aws/config:ro
+- \${HOME}/.aws/sso/cache:/home/appuser/.aws/sso/cache
+- \${HOME}/.aws/credentials:/home/appuser/.aws/credentials:ro`} />
+
+      <p>
+        Add the credentials mount only when the local
+        credentials file exists and access key
+        authentication is required. Do not remove
+        existing database or CloudTrail storage mounts.
+      </p>
+
+      <p>
+        The backend environment should use the
+        corresponding AWS configuration paths.
+      </p>
+
+      <Command code={`HOME: /home/appuser
+AWS_CONFIG_FILE: /home/appuser/.aws/config
+AWS_SHARED_CREDENTIALS_FILE: /home/appuser/.aws/credentials`} />
+
+      <p>
+        Verify the actual backend container user and
+        existing environment configuration before
+        changing mount paths.
+      </p>
+
+      <h3>10.8 Verify AWS Access Inside Backend</h3>
 
       <Command code={`cd ~/cloudpilot
 
 docker compose exec -T backend python - <<'PY'
 import boto3
 
-for profile in boto3.Session().available_profiles:
+profiles = [
+    "YOUR_PROFILE_NAME_1",
+    "YOUR_PROFILE_NAME_2",
+    "YOUR_PROFILE_NAME_3",
+    "YOUR_PROFILE_NAME_4",
+]
+
+for profile in profiles:
     try:
         session = boto3.Session(profile_name=profile)
         identity = session.client("sts").get_caller_identity()
@@ -194,46 +298,30 @@ for profile in boto3.Session().available_profiles:
         print(profile, type(exc).__name__, "FAILED")
 PY`} />
 
-      <h3>10.7 CloudTrail and Billing Collection</h3>
-
       <p>
-        CloudTrail collectors retrieve supported resource
-        creation and deletion events. Billing collectors
-        retrieve available resource-level costs from
-        AWS Cost Explorer.
+        Replace the example names before executing.
+        All four profiles should return the expected
+        account IDs. STS success confirms authentication,
+        but CloudTrail and Cost Explorer permissions
+        must also be available.
       </p>
 
-      <p>
-        The configured CloudTrail collection scope is
-        four AWS accounts and the us-east-1 and
-        ap-south-1 regions.
-      </p>
+      <h3>10.9 Build Image and Run Application</h3>
+
+      <Table
+        headers={["Change", "Required action"]}
+        rows={[
+          ["Renew existing SSO session", "No image rebuild"],
+          ["Change credentials under the same profile name", "Usually no image rebuild"],
+          ["Change backend profile mappings", "Rebuild backend"],
+          ["Change Docker authentication mounts", "Recreate backend"],
+          ["Change frontend source", "Rebuild frontend"],
+          ["Change authentication method", "No database schema changes"]
+        ]}
+      />
 
       <p>
-        Authentication renewal alone does not trigger
-        immediate synchronization. Check the collector
-        processes and their logs after SSO login.
-      </p>
-
-      <Command code={`cd ~/cloudpilot
-
-docker compose exec backend supervisorctl \\
-  -c /app/supervisord.conf status
-
-docker compose logs --tail=100 backend`} />
-
-      <p>
-        Avoid launching duplicate collection workers.
-        If a required worker is stopped, investigate
-        the reason before starting it.
-      </p>
-
-      <h3>10.8 Build and Update the Backend</h3>
-
-      <p>
-        Rebuild the backend only when backend source
-        or image configuration changes. A normal SSO
-        login does not require an image rebuild.
+        When backend source changes, execute:
       </p>
 
       <Command code={`cd ~/cloudpilot
@@ -250,93 +338,86 @@ curl --retry 10 --retry-connrefused \\
   --retry-delay 2 -fsS \\
   http://127.0.0.1:8000/api/health`} />
 
-      <div className="cp-doc-note">
-        Updating the single backend container may cause
-        brief API downtime. Perform this operation during
-        an approved maintenance window. PostgreSQL and
-        Redis containers should remain running.
-      </div>
-
-      <h3>10.9 Build and Update the Frontend</h3>
+      <p>
+        When only Docker mounts change, rebuild is
+        not normally required:
+      </p>
 
       <Command code={`cd ~/cloudpilot
 
-docker compose build frontend
+docker compose config --quiet
 
-docker compose up -d --no-deps frontend
-
-docker compose ps
-
-curl -fsS http://127.0.0.1:8080/ > /dev/null`} />
+docker compose up -d --no-deps backend`} />
 
       <p>
-        Standard frontend container replacement may cause
-        brief interruption. For static-only changes,
-        validated assets can instead be published to the
-        existing Nginx container without restarting it.
-        The rebuilt image must remain consistent with
-        the deployed source.
+        Recreating the single backend container may
+        briefly interrupt API requests. Existing
+        PostgreSQL, Redis and frontend containers
+        remain running.
       </p>
 
-      <h3>10.10 Application Access</h3>
+      <h3>10.10 Data Collection After Authentication</h3>
 
-      <Command code={`Frontend: http://localhost:8080
+      <p>
+        After successful authentication, the backend
+        collectors use the configured AWS profiles
+        to collect CloudTrail events and available
+        Cost Explorer billing records.
+      </p>
 
-Backend health: http://localhost:8000/api/health
+      <p>
+        CloudTrail collection is configured for
+        us-east-1 and ap-south-1 across four AWS
+        accounts. Billing collection follows the
+        configured billing scope.
+      </p>
 
-Project directory: ~/cloudpilot`} />
+      <Command code={`cd ~/cloudpilot
 
-      <h3>10.11 Troubleshooting</h3>
+docker compose exec backend supervisorctl \\
+  -c /app/supervisord.conf status
 
-      <div className="cp-doc-table-wrap">
-        <table className="cp-doc-table">
-          <thead>
-            <tr>
-              <th>Problem</th>
-              <th>Resolution</th>
-            </tr>
-          </thead>
-          <tbody>
-            <tr>
-              <td>SSO session expired</td>
-              <td>Renew the appropriate AWS SSO login</td>
-            </tr>
-            <tr>
-              <td>Profile not found</td>
-              <td>Check local AWS configuration and backend profile mappings</td>
-            </tr>
-            <tr>
-              <td>AccessDenied</td>
-              <td>Verify assigned AWS permissions with the administrator</td>
-            </tr>
-            <tr>
-              <td>Dashboard data not updating</td>
-              <td>Check collector status, logs and synchronization timestamps</td>
-            </tr>
-            <tr>
-              <td>Backend unhealthy</td>
-              <td>Check backend logs and the health endpoint</td>
-            </tr>
-            <tr>
-              <td>Missing resource cost</td>
-              <td>Verify resource-level billing availability and attribution</td>
-            </tr>
-          </tbody>
-        </table>
+docker compose logs --tail=100 backend`} />
+
+      <p>
+        Verify collector status and synchronization
+        logs. Renewing AWS authentication does not
+        automatically guarantee an immediate collection.
+        Avoid launching duplicate collectors.
+      </p>
+
+      <h3>10.11 Application Access and Troubleshooting</h3>
+
+      <Table
+        headers={["Component", "Location"]}
+        rows={[
+          ["Project directory", "~/cloudpilot"],
+          ["Frontend", "http://localhost:8080"],
+          ["Backend health", "http://localhost:8000/api/health"]
+        ]}
+      />
+
+      <Table
+        headers={["Problem", "Resolution"]}
+        rows={[
+          ["SSO expired", "Run aws sso login for the configured profile"],
+          ["Profile not found", "Check AWS configuration and backend mapping"],
+          ["AccessDenied", "Verify assigned AWS permissions"],
+          ["Credentials unavailable", "Check credentials file and Docker mounts"],
+          ["Incorrect AWS account", "Verify account identity using STS"],
+          ["Data not updating", "Check collector status and synchronization logs"],
+          ["Missing billing cost", "Check resource-level billing availability"],
+          ["Backend unhealthy", "Check backend logs and health endpoint"]
+        ]}
+      />
+
+      <div className="cp-doc-note">
+        Authentication can be changed independently
+        of the frontend design, backend business logic
+        and existing PostgreSQL data. The application
+        continues using the same CloudTrail and billing
+        collection workflow.
       </div>
-
-      <h3>10.12 Safety and Version Management</h3>
-
-      <ul>
-        <li>Use a Git feature branch for application changes.</li>
-        <li>Test changes locally before merging into main.</li>
-        <li>Never upload AWS SSO tokens or environment secrets.</li>
-        <li>Do not delete PostgreSQL or Redis volumes.</li>
-        <li>Do not run docker compose down -v.</li>
-        <li>Do not modify production without authorization.</li>
-        <li>Maintain four permanent application containers.</li>
-        <li>Keep verified backups before application updates.</li>
-      </ul>
 
     </section>
   );
