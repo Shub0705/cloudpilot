@@ -1,3 +1,4 @@
+import ApplicationDocumentation from "./ApplicationDocumentation";
 import EmployeeCostOverview from "./EmployeeCostOverview";
 import ResourceTrackingRows from "./ResourceTrackingRows";
 import { useEffect, useMemo, useState } from "react";
@@ -93,7 +94,14 @@ function App() {
   const [sidebarOpen, setSidebarOpen] = useState(false);
 
   const [accounts, setAccounts] = useState([]);
-  const [costResults, setCostResults] = useState([]);
+  const [allCostResults, setAllCostResults] = useState([]);
+  const [costAccount, setCostAccount] = useState("all");
+  const [costLoading, setCostLoading] = useState(true);
+
+  const costResults = useMemo(() =>
+    allCostResults.filter(item =>
+      account === "all" || item.account_id === account
+    ), [allCostResults, account]);
   const [activityResults, setActivityResults] = useState([]);
   const [rememberedHumanEvents, setRememberedHumanEvents] = useState(() => readEmployeeActivityCache());
   const [selectedEmployeeId, setSelectedEmployeeId] = useState(null);
@@ -139,21 +147,6 @@ function App() {
         ? accounts
         : accounts.filter(item => item.account_id === account);
 
-      const costCalls = selected.map(async item => {
-        try {
-          const data = await getJson(
-            `/api/costs/services/${item.account_id}`
-          );
-          return { ...data, account_name: item.account_name };
-        } catch (error) {
-          return {
-            account_id: item.account_id,
-            account_name: item.account_name,
-            error: error.message
-          };
-        }
-      });
-
       const inventoryCalls = selected.map(async item => {
         try {
           const data = await getJson(
@@ -180,15 +173,13 @@ function App() {
         }
       });
 
-      const [costs, activities, inventories] = await Promise.all([
-        Promise.all(costCalls),
+      const [activities, inventories] = await Promise.all([
         Promise.all(activityCalls),
         Promise.all(inventoryCalls)
       ]);
 
       if (cancelled) return;
 
-      setCostResults(costs);
       setInventoryResults(inventories);
 
       const events = activities.flatMap(result =>
@@ -202,8 +193,6 @@ function App() {
       setActivityResults(events);
 
       const failures = [
-        ...costs.filter(item => item.error)
-          .map(item => `${item.account_name} costs: ${item.error}`),
         ...activities.filter(item => !Array.isArray(item))
           .map(item => item.error)
       ];
@@ -218,6 +207,47 @@ function App() {
     return () => { cancelled = true; };
   }, [accounts, account, activityHours, refreshTick]);
 
+
+
+  // Independent billing refresh for all configured accounts.
+  useEffect(() => {
+    if (!accounts.length) return;
+
+    let cancelled = false;
+    setCostLoading(true);
+
+    async function loadBilling() {
+      const results = await Promise.all(
+        accounts.map(async item => {
+          try {
+            const data = await getJson(
+              `/api/costs/services/${item.account_id}`
+            );
+            return {
+              ...data,
+              account_id: item.account_id,
+              account_name: item.account_name
+            };
+          } catch (error) {
+            return {
+              account_id: item.account_id,
+              account_name: item.account_name,
+              error: error.message
+            };
+          }
+        })
+      );
+
+      if (!cancelled) {
+        setAllCostResults(results);
+        setCostLoading(false);
+      }
+    }
+
+    loadBilling();
+
+    return () => { cancelled = true; };
+  }, [accounts, refreshTick]);
 
   // Reliable Grafana-style dashboard auto-refresh.
   useEffect(() => {
@@ -538,7 +568,18 @@ function App() {
               ● {errors.length ? "Partial connectivity" : "API connected"}
             </span>
           </div>
-          <button className="nav-item"><Settings size={18} /> Settings</button>
+          
+<button
+  type="button"
+  className={`nav-item ${page === "Settings" ? "selected" : ""}`}
+  onClick={() => {
+    setPage("Settings");
+    setSidebarOpen(false);
+  }}
+>
+  <Settings size={18} /> Settings
+</button>
+
           <div className="profile">
             <div className="avatar">AD</div>
             <div><strong>Admin User</strong><span>Administrator</span></div>
@@ -913,7 +954,9 @@ function App() {
             </section>
           </>}
 
-          {page === "Employees" && <section className="panel">
+          {page === "Settings" && <ApplicationDocumentation />}
+
+{page === "Employees" && <section className="panel">
             <PanelTitle title="Employee Activity Directory" subtitle="Verified Identity Center users observed in CloudTrail" />
             <p className="employee-cache-notice">This frontend temporarily remembers observed employees in this browser for up to 90 days. It is not yet a central employee directory.</p>
             <div className="employee-directory-layout">
@@ -1041,21 +1084,169 @@ function App() {
 
           
 
-          {page === "Cost Analysis" && <section className="panel">
-            <PanelTitle title="AWS Cost Analysis"
-              subtitle="Current-month Cost Explorer results" />
-            <div className="total-cost">{money(totalCost)}
-              <span>USD / current month</span>
-            </div>
-            {services.map(item => (
-              <CostBar key={item.name} item={item}
-                max={services[0]?.amount || 1} />
-            ))}
-            <p className="footnote">
-              Account-level cost aggregation. Employee or resource attribution
-              is not available from this API.
-            </p>
-          </section>}
+          
+          {page === "Cost Analysis" && (
+            <section className="panel account-analysis">
+
+              <PanelTitle
+                title="AWS Cost Analysis"
+                subtitle="Account-wise current-month Cost Explorer results"
+              />
+
+              <div className="cost-account-tabs">
+                <button
+                  type="button"
+                  className={costAccount === "all" ? "active" : ""}
+                  aria-pressed={costAccount === "all"}
+                  onClick={() => setCostAccount("all")}
+                >
+                  All Accounts
+                </button>
+
+                {accounts.map(item => (
+                  <button
+                    type="button"
+                    key={item.account_id}
+                    className={costAccount === item.account_id ? "active" : ""}
+                    aria-pressed={costAccount === item.account_id}
+                    onClick={() => setCostAccount(item.account_id)}
+                  >
+                    {item.account_name}
+                  </button>
+                ))}
+              </div>
+
+              {costLoading && !allCostResults.length ? (
+                <p className="empty">Loading AWS billing information...</p>
+              ) : (() => {
+                const results = allCostResults.filter(item =>
+                  costAccount === "all" || item.account_id === costAccount
+                );
+
+                const valid = results.filter(item => !item.error);
+
+                const monthly = valid.reduce(
+                  (sum, item) => sum + Number(item.total || 0), 0
+                );
+
+                const daily = valid.reduce(
+                  (sum, item) => sum + Number(item.daily_total || 0), 0
+                );
+
+                const grouped = new Map();
+
+                valid.forEach(item => {
+                  (item.services || []).forEach(service => {
+                    grouped.set(
+                      service.service,
+                      (grouped.get(service.service) || 0) +
+                      Number(service.amount || 0)
+                    );
+                  });
+                });
+
+                const breakdown = [...grouped.entries()]
+                  .sort((a, b) => b[1] - a[1])
+                  .map(([name, amount], index) => ({
+                    name,
+                    amount,
+                    color: colors[index % colors.length]
+                  }));
+
+                const selectedName = costAccount === "all"
+                  ? "All Connected Accounts"
+                  : accounts.find(item =>
+                      item.account_id === costAccount
+                    )?.account_name || costAccount;
+
+                return (
+                  <>
+                    <div className="cost-analysis-heading">
+                      {costLoading && (
+                        <p>Refreshing billing data in background...</p>
+                      )}
+                      <h3>{selectedName}</h3>
+                      <p>{formatBillingRange(valid[0]?.period)}</p>
+                    </div>
+
+                    {valid.length < (costAccount === "all" ? accounts.length : 1) && (
+                      <p className="error-text">
+                        Billing information is incomplete or unavailable
+                        for one or more selected accounts.
+                      </p>
+                    )}
+
+                    <div className="cost-summary-grid">
+                      <div className="cost-summary-card">
+                        <span>Current Month Cost</span>
+                        <strong>
+                          {valid.length ? money(monthly) : "Unavailable"}
+                        </strong>
+                        <small>USD</small>
+                      </div>
+
+                      <div className="cost-summary-card">
+                        <span>Today's Cost</span>
+                        <strong>
+                          {valid.length ? money(daily) : "Unavailable"}
+                        </strong>
+                        <small>USD</small>
+                      </div>
+
+                      <div className="cost-summary-card">
+                        <span>AWS Services</span>
+                        <strong>{valid.length ? breakdown.length : "—"}</strong>
+                        <small>Reported billing categories</small>
+                      </div>
+
+                      <div className="cost-summary-card">
+                        <span>Billing Accounts</span>
+                        <strong>{valid.length} / {(costAccount === "all" ? accounts.length : 1)}</strong>
+                        <small>Available billing results</small>
+                      </div>
+                    </div>
+
+                    <div className="cost-breakdown-heading">
+                      <h3>Service-wise Cost Breakdown</h3>
+                      <p>AWS Cost Explorer billing data</p>
+                    </div>
+
+                    {breakdown.map(item => (
+                      <div className="bar-row" key={item.name}>
+                        <span>{serviceName(item.name)}</span>
+
+                        <div className="bar-track">
+                          <div style={{
+                            width: `${Math.max(0, Math.min(
+                              100,
+                              item.amount /
+                              Math.max(breakdown[0]?.amount || 0, 0.000001)
+                              * 100
+                            ))}%`,
+                            background: item.color
+                          }} />
+                        </div>
+
+                        <strong>{money(item.amount)}</strong>
+                      </div>
+                    ))}
+
+                    {!breakdown.length && (
+                      <p className="empty">
+                        No service-wise billing data available.
+                      </p>
+                    )}
+
+                    <p className="footnote">
+                      Account-level billing from AWS Cost Explorer.
+                      Current-month costs may change as AWS updates billing.
+                      Negative amounts are displayed as credits without bars.
+                    </p>
+                  </>
+                );
+              })()}
+            </section>
+          )}
 
           {page === "AWS Accounts" && <section className="panel">
             <PanelTitle title="Connected AWS Accounts"
