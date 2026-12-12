@@ -1,7 +1,7 @@
 
 import json
 import os
-from datetime import datetime, timedelta, timezone, date
+from datetime import datetime, timedelta, timezone
 from app.cache import cached
 import boto3
 from botocore.config import Config

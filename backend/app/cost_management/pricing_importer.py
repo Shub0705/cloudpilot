@@ -5,7 +5,6 @@ from decimal import Decimal, InvalidOperation
 
 import boto3
 from sqlalchemy import select
-from sqlalchemy.exc import IntegrityError
 
 from .database import SessionLocal
 from .models import PricingProduct, PricingRate

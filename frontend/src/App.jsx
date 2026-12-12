@@ -122,13 +122,13 @@ function App() {
     setMonthPickerOpen(false);
   };
   const [account, setAccount] = useState("all");
-  const [employeeFilter, setEmployeeFilter] = useState("all");
+  const [employeeFilter] = useState("all");
   const [visibleEmployeeCount, setVisibleEmployeeCount] = useState(5);
   const EMPLOYEES_PER_PAGE = 5;
-  const [serviceFilter, setServiceFilter] = useState("all");
-  const [activityTypeFilter, setActivityTypeFilter] = useState("all");
+  const [serviceFilter] = useState("all");
+  const [activityTypeFilter] = useState("all");
   const [search, setSearch] = useState("");
-  const [activityHours, setActivityHours] = useState("24");
+  const [activityHours] = useState("24");
   const [sidebarOpen, setSidebarOpen] = useState(false);
 
   const [accounts, setAccounts] = useState([]);
