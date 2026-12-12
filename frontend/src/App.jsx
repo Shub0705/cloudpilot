@@ -82,7 +82,45 @@ function mergeEmployeeActivity(existing, incoming) {
 
 function App() {
   const [page, setPage] = useState("Overview");
-  const [resourceMonth, setResourceMonth] = useState("all");
+  const currentISTMonth = () => {
+    const parts = new Intl.DateTimeFormat("en-GB", {
+      timeZone: "Asia/Kolkata",
+      year: "numeric",
+      month: "2-digit"
+    }).formatToParts(new Date());
+
+    const year = parts.find(p => p.type === "year").value;
+    const month = parts.find(p => p.type === "month").value;
+
+    return `${year}-${month}`;
+  };
+
+  const [resourceMonth, setResourceMonth] = useState(currentISTMonth);
+
+  const [monthPickerOpen, setMonthPickerOpen] = useState(false);
+
+  const [pickerYear, setPickerYear] = useState(
+    () => Number(currentISTMonth().slice(0, 4))
+  );
+
+  const resourceMonthNames = [
+    "Jan", "Feb", "Mar", "Apr",
+    "May", "Jun", "Jul", "Aug",
+    "Sep", "Oct", "Nov", "Dec"
+  ];
+
+  const resourceMonthLabel = resourceMonth === "all"
+    ? "All Months"
+    : new Intl.DateTimeFormat("en-GB", {
+        month: "long",
+        year: "numeric",
+        timeZone: "UTC"
+      }).format(new Date(`${resourceMonth}-01T00:00:00Z`));
+
+  const selectResourceMonth = month => {
+    setResourceMonth(month);
+    setMonthPickerOpen(false);
+  };
   const [account, setAccount] = useState("all");
   const [employeeFilter, setEmployeeFilter] = useState("all");
   const [visibleEmployeeCount, setVisibleEmployeeCount] = useState(5);
@@ -568,7 +606,7 @@ function App() {
               ● {errors.length ? "Partial connectivity" : "API connected"}
             </span>
           </div>
-          
+
 <button
   type="button"
   className={`nav-item ${page === "Settings" ? "selected" : ""}`}
@@ -646,7 +684,8 @@ function App() {
         </header>
 
         <div className="content">
-          <div className="welcome-row">
+          {page !== "Resource Tracking" && (
+<div className="welcome-row">
             <div>
               <h2>AWS Infrastructure Overview</h2>
               <p>Live AWS cost and CloudTrail monitoring.</p>
@@ -655,6 +694,7 @@ function App() {
               ● {loading ? "LOADING" : "LIVE API DATA"}
             </span>
           </div>
+)}
 
           {errors.map((error, index) => (
             <div className="panel" key={index}>
@@ -756,8 +796,8 @@ function App() {
                 value={String(todayEmployeeActivity.length).padStart(2, "0")}
                 note="Unique verified employees with AWS activity today (IST)"
                 icon={Users} />
-              
-              
+
+
             </section>
 
             <section className="inventory-section">
@@ -998,15 +1038,7 @@ function App() {
           {page === "Resource Tracking" && (
             <section className="resource-tracking">
 
-              <div className="resource-header">
-                <div>
-                  <h2>AWS Resource Tracking</h2>
-                  <p>
-                    Track AWS resource creation, employee identity,
-                    history and costs across connected accounts.
-                  </p>
-                </div>
-              </div>
+
 
               <div className="panel resource-table-panel">
 
@@ -1016,29 +1048,132 @@ function App() {
                     <p>Employee-wise AWS resource records</p>
                   </div>
 
-                  <div className="resource-month-filter">
-                    <label htmlFor="resource-month">
-                      Creation Month (IST)
-                    </label>
 
-                    <div className="resource-month-controls">
-                      <input
-                        id="resource-month"
-                        type="month"
-                        value={resourceMonth === "all" ? "" : resourceMonth}
-                        onChange={(e) =>
-                          setResourceMonth(e.target.value || "all")
-                        }
-                      />
+<div className="resource-month-filter"
+     onKeyDown={e => {
+       if (e.key === "Escape") setMonthPickerOpen(false);
+     }}
+     onBlur={e => {
+       if (!e.currentTarget.contains(e.relatedTarget)) {
+         setMonthPickerOpen(false);
+       }
+     }}>
 
-                      <button
-                        type="button"
-                        onClick={() => setResourceMonth("all")}
-                      >
-                        All Months
-                      </button>
-                    </div>
-                  </div>
+  <label htmlFor="resource-month">
+    Creation Month (IST)
+  </label>
+
+  <div className="resource-month-controls">
+
+    <button
+      id="resource-month"
+      type="button"
+      className="resource-month-trigger"
+      aria-expanded={monthPickerOpen}
+      onClick={() => {
+        setPickerYear(Number(
+          (resourceMonth === "all"
+            ? currentISTMonth()
+            : resourceMonth).slice(0, 4)
+        ));
+        setMonthPickerOpen(value => !value);
+      }}
+    >
+      <svg width="17" height="17"
+           viewBox="0 0 24 24"
+           fill="none"
+           stroke="currentColor"
+           strokeWidth="1.7"
+           aria-hidden="true">
+        <rect x="3" y="5" width="18"
+              height="16" rx="2" />
+        <path d="M16 3v4M8 3v4M3 10h18" />
+      </svg>
+
+      <span>{resourceMonthLabel}</span>
+      <span className="month-chevron">⌄</span>
+    </button>
+
+    <button
+      type="button"
+      className={resourceMonth === "all"
+        ? "month-all active"
+        : "month-all"}
+      aria-pressed={resourceMonth === "all"}
+      onClick={() => selectResourceMonth("all")}
+    >
+      All Months
+    </button>
+
+  </div>
+
+  {monthPickerOpen && (
+    <div className="resource-month-popover">
+
+      <div className="resource-month-year">
+
+        <button
+          type="button"
+          aria-label="Previous year"
+          onClick={() => setPickerYear(y => y - 1)}
+        >
+          ‹
+        </button>
+
+        <strong>{pickerYear}</strong>
+
+        <button
+          type="button"
+          aria-label="Next year"
+          disabled={
+            pickerYear >= Number(currentISTMonth().slice(0, 4))
+          }
+          onClick={() => setPickerYear(y => y + 1)}
+        >
+          ›
+        </button>
+
+      </div>
+
+      <div className="resource-month-grid">
+
+        {resourceMonthNames.map((name, index) => {
+          const value = `${pickerYear}-${String(index + 1).padStart(2, "0")}`;
+
+          return (
+            <button
+              type="button"
+              key={value}
+              disabled={value > currentISTMonth()}
+              aria-pressed={resourceMonth === value}
+              className={
+                resourceMonth === value ? "selected" : ""
+              }
+              onClick={() => selectResourceMonth(value)}
+            >
+              {name}
+            </button>
+          );
+        })}
+
+      </div>
+
+      <div className="resource-month-footer">
+        <button
+          type="button"
+          onClick={() =>
+            selectResourceMonth(currentISTMonth())
+          }
+        >
+          Current Month
+        </button>
+      </div>
+
+    </div>
+  )}
+
+</div>
+
                 </div>
 
                 <div className="resource-table-scroll">
@@ -1082,9 +1217,9 @@ function App() {
               <p className="empty">No matching events found.</p>}
           </section>}
 
-          
 
-          
+
+
           {page === "Cost Analysis" && (
             <section className="panel account-analysis">
 
