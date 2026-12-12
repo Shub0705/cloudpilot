@@ -49,33 +49,12 @@ def display_employee_name(identity):
     )
 
 
-@router.get("/costs")
-def employee_costs(
-    month: str | None = Query(
-        default=None,
-        pattern=r"^(all|\d{4}-(0[1-9]|1[0-2]))$"
-    )
-):
-    now = datetime.now(timezone.utc)
-
-    try:
-        start = (
-            datetime.strptime(month, "%Y-%m").date()
-            if month and month != "all"
-            else now.date().replace(day=1)
-        )
-
-        end = start.replace(
-            year=start.year + (start.month == 12),
-            month=1 if start.month == 12 else start.month + 1
-        )
-    except ValueError:
-        raise HTTPException(422, "Invalid billing month")
-
-    sql = text("""
-        WITH matched AS (
+MATCHED_COST_SQL = """
+WITH matched AS (
             SELECT
                 c.id,
+                l.id AS lifecycle_id,
+                c.is_estimated,
                 c.amount,
                 c.usage_date,
                 c.collected_at,
@@ -118,6 +97,33 @@ def employee_costs(
               AND l.created_by IS NOT NULL
               AND TRIM(l.created_by) <> ''
         )
+"""
+
+
+@router.get("/costs")
+def employee_costs(
+    month: str | None = Query(
+        default=None,
+        pattern=r"^(all|\d{4}-(0[1-9]|1[0-2]))$"
+    )
+):
+    now = datetime.now(timezone.utc)
+
+    try:
+        start = (
+            datetime.strptime(month, "%Y-%m").date()
+            if month and month != "all"
+            else now.date().replace(day=1)
+        )
+
+        end = start.replace(
+            year=start.year + (start.month == 12),
+            month=1 if start.month == 12 else start.month + 1
+        )
+    except ValueError:
+        raise HTTPException(422, "Invalid billing month")
+
+    sql = text(MATCHED_COST_SQL + """
         SELECT
             employee_identity,
             SUM(amount) AS cost,
@@ -192,4 +198,111 @@ def employee_costs(
         "cost_limit_usd": str(COST_LIMIT_USD),
         "limit_reached_count": sum(1 for e in employees if e["limit_reached"]),
         "employees": employees
+    }
+
+
+@router.get("/costs/details")
+def employee_resource_details(
+    employee_identity: str = Query(
+        min_length=1,
+        max_length=320
+    )
+):
+    identity = employee_identity.strip().lower()
+
+    sql = text(MATCHED_COST_SQL + """
+        , resource_costs AS (
+            SELECT
+                lifecycle_id,
+                SUM(amount) AS cost,
+                COUNT(id) AS billing_records,
+                MIN(usage_date) AS billing_from,
+                MAX(usage_date) AS billing_through,
+                MAX(collected_at) AS last_updated,
+                BOOL_OR(is_estimated) AS provisional
+            FROM matched
+            WHERE matches = 1
+            GROUP BY lifecycle_id
+        )
+        SELECT
+            l.id AS lifecycle_id,
+            l.resource_id,
+            l.service_code,
+            l.account_id,
+            l.region,
+            l.created_at,
+            l.deleted_at,
+            l.creation_event_id,
+            l.resource_status,
+            r.cost,
+            r.billing_records,
+            r.billing_from,
+            r.billing_through,
+            r.last_updated,
+            r.provisional
+        FROM cm_resource_lifecycles l
+        JOIN cm_aws_accounts a
+          ON a.account_id = l.account_id
+        LEFT JOIN resource_costs r
+          ON r.lifecycle_id = l.id
+        WHERE LOWER(TRIM(l.created_by)) = :identity
+          AND a.enabled = true
+          AND l.account_id IN (
+              :account1, :account2,
+              :account3, :account4
+          )
+        ORDER BY l.created_at DESC, l.id DESC
+    """)
+
+    params = {
+        "identity": identity,
+        "account1": ACCOUNT_IDS[0],
+        "account2": ACCOUNT_IDS[1],
+        "account3": ACCOUNT_IDS[2],
+        "account4": ACCOUNT_IDS[3],
+        "all_months": True,
+        "start": datetime.now(timezone.utc).date(),
+        "end": datetime.now(timezone.utc).date()
+    }
+
+    try:
+        with engine.connect() as conn:
+            conn.execute(text(
+                "SET LOCAL statement_timeout = '5s'"
+            ))
+            rows = conn.execute(
+                sql, params
+            ).mappings().all()
+    except Exception:
+        raise HTTPException(
+            503, "Employee resource details unavailable"
+        )
+
+    resources = []
+    total = Decimal("0")
+
+    for row in rows:
+        item = dict(row)
+
+        if row["cost"] is not None:
+            total += row["cost"]
+            item["cost"] = str(row["cost"])
+        else:
+            item["cost"] = None
+
+        item["billing_records"] = (
+            row["billing_records"] or 0
+        )
+
+        resources.append(item)
+
+    return {
+        "success": True,
+        "employee_identity": identity,
+        "employee_name": display_employee_name(identity),
+        "total_cost": str(total),
+        "currency": "USD",
+        "coverage": "partial",
+        "resource_count": len(resources),
+        "resources": resources
     }

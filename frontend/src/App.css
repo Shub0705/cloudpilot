@@ -1132,6 +1132,7 @@ tbody tr:hover {
 
 
 
+
 /* CloudPilot Resource Month Filter */
 
 .resource-table-header {
@@ -1143,9 +1144,10 @@ tbody tr:hover {
 }
 
 .resource-month-filter {
+  position: relative;
   display: flex;
   flex-direction: column;
-  gap: 6px;
+  gap: 7px;
 }
 
 .resource-month-filter label {
@@ -1161,27 +1163,139 @@ tbody tr:hover {
   gap: 8px;
 }
 
-.resource-month-controls input,
 .resource-month-controls button {
-  padding: 9px 12px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  min-height: 40px;
+  padding: 9px 13px;
   border: 1px solid #dce3ed;
   border-radius: 8px;
   background: #ffffff;
-  color: #202a3a;
+  color: #334155;
   font-size: 13px;
   font-family: inherit;
+  font-weight: 500;
   cursor: pointer;
+  transition: background .15s, border-color .15s;
 }
 
-.resource-month-controls input:focus {
-  outline: 2px solid #5364ef;
-  outline-offset: 1px;
+.resource-month-trigger {
+  min-width: 190px;
+}
+
+.resource-month-trigger > span:first-of-type {
+  flex: 1;
+  text-align: left;
+}
+
+.month-chevron {
+  color: #64748b;
+  font-size: 17px;
 }
 
 .resource-month-controls button:hover {
-  background: #eef2ff;
+  background: #f8faff;
   border-color: #5364ef;
-  color: #5364ef;
+}
+
+.resource-month-controls .month-all.active {
+  background: #eef2ff;
+  color: #4355d9;
+  border-color: #c7d2fe;
+}
+
+.resource-month-popover {
+  position: absolute;
+  right: 0;
+  top: calc(100% + 10px);
+  width: min(290px, calc(100vw - 40px));
+  box-sizing: border-box;
+  padding: 16px;
+  background: #ffffff;
+  border: 1px solid #dce3ed;
+  border-radius: 12px;
+  box-shadow: 0 12px 35px rgba(15, 23, 42, .14);
+  z-index: 100;
+}
+
+.resource-month-year {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 14px;
+  color: #17243a;
+}
+
+.resource-month-year button,
+.resource-month-grid button,
+.resource-month-footer button {
+  padding: 10px;
+  border: 0;
+  border-radius: 7px;
+  background: transparent;
+  color: #334155;
+  font-family: inherit;
+  font-size: 13px;
+  cursor: pointer;
+}
+
+.resource-month-year button {
+  font-size: 22px;
+  line-height: 1;
+}
+
+.resource-month-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 6px;
+}
+
+.resource-month-grid button {
+  background: #f5f7fa;
+}
+
+.resource-month-grid button.selected {
+  background: #5364ef;
+  color: #ffffff;
+  font-weight: 600;
+}
+
+.resource-month-grid button:hover:not(:disabled):not(.selected),
+.resource-month-year button:hover:not(:disabled) {
+  background: #eef2ff;
+  color: #4355d9;
+}
+
+.resource-month-filter button:disabled {
+  opacity: .35;
+  cursor: not-allowed;
+}
+
+.resource-month-filter button:focus-visible {
+  outline: 2px solid #5364ef;
+  outline-offset: 2px;
+}
+
+.resource-month-footer {
+  margin-top: 14px;
+  padding-top: 10px;
+  border-top: 1px solid #e2e8f0;
+}
+
+.resource-month-footer button {
+  width: 100%;
+  color: #4355d9;
+  font-weight: 600;
+}
+
+.resource-month-footer button:hover {
+  background: #eef2ff;
+}
+
+.resource-table-panel {
+  overflow: visible;
 }
 
 .resource-table tbody tr:hover {
@@ -1191,6 +1305,11 @@ tbody tr:hover {
 @media (max-width: 600px) {
   .resource-month-filter {
     width: 100%;
+  }
+
+  .resource-month-popover {
+    left: 0;
+    right: auto;
   }
 }
 
@@ -1254,6 +1373,138 @@ tbody tr:hover {
   cursor: pointer;
 }
 
+
+
+/* Employee resource billing details */
+
+.employee-cost-name {
+  border: 0;
+  padding: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+  text-align: left;
+}
+
+.employee-cost-name:hover {
+  text-decoration: underline;
+  color: #4355d9;
+}
+
+.employee-cost-name:focus-visible {
+  outline: 2px solid #5364ef;
+  outline-offset: 4px;
+}
+
+.employee-resource-details {
+  margin-top: 24px;
+  padding: 20px;
+  border: 1px solid #dce3ed;
+  border-radius: 10px;
+}
+
+.employee-resource-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-bottom: 20px;
+}
+
+.employee-resource-heading p {
+  color: #64748b;
+  font-size: 12px;
+  margin: 4px 0;
+}
+
+.employee-details-close {
+  padding: 9px 14px;
+  border: 1px solid #dce3ed;
+  border-radius: 7px;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+
+.employee-detail-summary {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+  margin-bottom: 18px;
+}
+
+.employee-detail-summary > div {
+  padding: 16px;
+  background: #f5f7fa;
+  border: 1px solid #e2e8f0;
+  border-radius: 8px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  color: #172033;
+}
+
+.employee-detail-summary span {
+  font-size: 12px;
+  color: #64748b;
+}
+
+.employee-detail-summary strong {
+  font-size: 22px;
+  font-variant-numeric: tabular-nums;
+}
+
+.employee-resource-scroll {
+  max-height: 480px;
+  overflow: auto;
+  border: 1px solid #e2e8f0;
+  border-radius: 8px;
+}
+
+.employee-resource-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 12px;
+}
+
+.employee-resource-table th,
+.employee-resource-table td {
+  padding: 12px;
+  text-align: left;
+  border-bottom: 1px solid #e2e8f0;
+  white-space: nowrap;
+}
+
+.employee-resource-table th {
+  position: sticky;
+  top: 0;
+  background: #f5f7fa;
+  color: #334155;
+  z-index: 1;
+}
+
+.employee-resource-table .employee-resource-id {
+  min-width: 220px;
+  max-width: 360px;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+
+.employee-billing-note {
+  display: block;
+  margin-top: 4px;
+  color: #64748b;
+}
+
+@media (max-width: 768px) {
+  .employee-detail-summary {
+    grid-template-columns: 1fr;
+  }
+}
 
 /* Account-wise AWS Cost Analysis */
 
