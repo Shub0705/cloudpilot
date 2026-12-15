@@ -824,6 +824,7 @@ function Dashboard({ authUser, onLogout }) {
                   const vpcs = item.vpcs || {};
                   const rds = item.rds || {};
                   const volumes = item.volumes || {};
+                  const ec2 = item.ec2 || {};
 
                   const countValue = section =>
                     section.status === "ok" && section.count !== null &&
@@ -876,6 +877,10 @@ function Dashboard({ authUser, onLogout }) {
                             <InventoryMetric
                               label="EBS Volumes"
                               value={countValue(volumes)}
+                            />
+                            <InventoryMetric
+                              label="EC2 Instances"
+                              value={countValue(ec2)}
                             />
                           </div>
 
