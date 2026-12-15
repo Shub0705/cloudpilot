@@ -9,7 +9,6 @@ from pathlib import Path
 
 import boto3
 import psycopg
-from botocore.exceptions import ClientError
 
 logging.basicConfig(
     level=logging.INFO,
