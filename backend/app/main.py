@@ -1,7 +1,8 @@
+from app.auth import router as auth_router, AuthMiddleware
 
 import json
 import os
-from datetime import datetime, timedelta, timezone, date
+from datetime import datetime, timedelta, timezone
 from app.cache import cached
 import boto3
 from botocore.config import Config
@@ -11,12 +12,14 @@ from fastapi.middleware.cors import CORSMiddleware
 from app.routes.resource_tracking import router as resource_tracking_router
 app = FastAPI(
     title="CloudPilot AWS FinOps API",
-    version="1.0.0"
+    version="1.3.0"
 )
 app.include_router(resource_tracking_router)
 
 from app.routes.employee_costs import router as employee_costs_router
 app.include_router(employee_costs_router)
+app.include_router(auth_router)
+
 
 app.add_middleware(
     CORSMiddleware,
@@ -642,3 +645,6 @@ def get_recent_activity(
             status_code=502,
             detail="AWS CloudTrail request failed",
         )
+
+
+app.add_middleware(AuthMiddleware)

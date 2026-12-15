@@ -8,7 +8,6 @@ from pathlib import Path
 
 import boto3
 import psycopg
-from botocore.exceptions import BotoCoreError, ClientError
 from psycopg.types.json import Jsonb
 
 logging.basicConfig(

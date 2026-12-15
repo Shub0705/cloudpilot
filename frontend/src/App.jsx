@@ -1,3 +1,4 @@
+import Login from "./Login";
 import ApplicationDocumentation from "./ApplicationDocumentation";
 import EmployeeCostOverview from "./EmployeeCostOverview";
 import ResourceTrackingRows from "./ResourceTrackingRows";
@@ -80,7 +81,9 @@ function mergeEmployeeActivity(existing, incoming) {
   return [...byEventId.values()].sort((a, b) => new Date(b.event_time) - new Date(a.event_time));
 }
 
-function App() {
+function Dashboard({ authUser, onLogout }) {
+  const isAdmin = authUser.role === "admin";
+  const initials = authUser.username.slice(0, 2).toUpperCase();
   const [page, setPage] = useState("Overview");
   const currentISTMonth = () => {
     const parts = new Intl.DateTimeFormat("en-GB", {
@@ -122,13 +125,13 @@ function App() {
     setMonthPickerOpen(false);
   };
   const [account, setAccount] = useState("all");
-  const [employeeFilter, setEmployeeFilter] = useState("all");
+  const [employeeFilter] = useState("all");
   const [visibleEmployeeCount, setVisibleEmployeeCount] = useState(5);
   const EMPLOYEES_PER_PAGE = 5;
-  const [serviceFilter, setServiceFilter] = useState("all");
-  const [activityTypeFilter, setActivityTypeFilter] = useState("all");
+  const [serviceFilter] = useState("all");
+  const [activityTypeFilter] = useState("all");
   const [search, setSearch] = useState("");
-  const [activityHours, setActivityHours] = useState("24");
+  const [activityHours] = useState("24");
   const [sidebarOpen, setSidebarOpen] = useState(false);
 
   const [accounts, setAccounts] = useState([]);
@@ -582,7 +585,9 @@ function App() {
 
         <p className="nav-label">WORKSPACE</p>
         <nav>
-          {navigation.map(item => {
+          {navigation.filter(item =>
+            isAdmin || item.name === "Overview"
+          ).map(item => {
             const Icon = item.icon;
             return (
               <button key={item.name}
@@ -607,7 +612,7 @@ function App() {
             </span>
           </div>
 
-<button
+{isAdmin && <button
   type="button"
   className={`nav-item ${page === "Settings" ? "selected" : ""}`}
   onClick={() => {
@@ -616,11 +621,18 @@ function App() {
   }}
 >
   <Settings size={18} /> Settings
+</button>}
+
+<button type="button" className="nav-item" onClick={onLogout}>
+  Logout
 </button>
 
           <div className="profile">
-            <div className="avatar">AD</div>
-            <div><strong>Admin User</strong><span>Administrator</span></div>
+            <div className="avatar">{initials}</div>
+            <div>
+      <strong>{authUser.username}</strong>
+      <span>{isAdmin ? "Administrator" : "Viewer"}</span>
+    </div>
           </div>
         </div>
       </aside>
@@ -679,7 +691,7 @@ function App() {
               ))}
             </select>
             <button className="icon-button"><Bell size={18} /></button>
-            <div className="top-avatar">AD</div>
+            <div className="top-avatar">{initials}</div>
           </div>
         </header>
 
@@ -1481,6 +1493,91 @@ function ActivityTable({ rows, accountNames }) {
         </tbody>
       </table>
     </div>
+  );
+}
+
+function App() {
+  const [authUser, setAuthUser] = useState(null);
+  const [checking, setChecking] = useState(true);
+
+  useEffect(() => {
+    let cancelled = false;
+
+    fetch("/api/auth/me", {
+      credentials: "same-origin",
+      cache: "no-store",
+    })
+      .then(response => response.ok ? response.json() : null)
+      .then(user => {
+        if (!cancelled) setAuthUser(user);
+      })
+      .catch(() => {
+        if (!cancelled) setAuthUser(null);
+      })
+      .finally(() => {
+        if (!cancelled) setChecking(false);
+      });
+
+    return () => { cancelled = true; };
+  }, []);
+
+  useEffect(() => {
+    if (!authUser) return;
+
+    const timer = setInterval(async () => {
+      try {
+        const response = await fetch("/api/auth/me", {
+          cache: "no-store",
+          credentials: "same-origin",
+        });
+
+        if (response.status === 401) {
+          localStorage.removeItem(EMPLOYEE_ACTIVITY_CACHE_KEY);
+          setAuthUser(null);
+        }
+      } catch {
+        // Keep the current session during temporary network failures.
+      }
+    }, 60000);
+
+    return () => clearInterval(timer);
+  }, [authUser]);
+
+  async function logout() {
+    try {
+      const response = await fetch("/api/auth/logout", {
+        method: "POST",
+        credentials: "same-origin",
+      });
+
+      if (!response.ok && response.status !== 401) {
+        throw new Error("Logout failed");
+      }
+
+      localStorage.removeItem(EMPLOYEE_ACTIVITY_CACHE_KEY);
+      setAuthUser(null);
+    } catch {
+      window.alert("Logout failed. Please try again.");
+    }
+  }
+
+  if (checking) {
+    return <div className="cp-login-page">Loading CloudPilot...</div>;
+  }
+
+  if (!authUser) {
+    return <Login onLogin={user => {
+      localStorage.removeItem(EMPLOYEE_ACTIVITY_CACHE_KEY);
+      setAuthUser(user);
+    }} />;
+  }
+
+  return (
+    <Dashboard
+      key={authUser.username}
+      authUser={authUser}
+      onLogout={logout}
+    />
   );
 }
 
