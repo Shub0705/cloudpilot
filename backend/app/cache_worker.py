@@ -23,7 +23,8 @@ RESOURCES = [
     "vpcs",
     "rds",
     "volumes",
-    "eks"
+    "eks",
+    "ec2"
 ]
 
 
