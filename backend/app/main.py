@@ -351,6 +351,40 @@ def get_inventory_service(account_id: str, resource: str):
             "status": "ok"
         }
 
+    if resource == "ec2":
+
+        client = session.client(
+            "ec2",
+            region_name=AWS_REGION,
+            config=config
+        )
+
+        reservations = _collect_inventory_pages(
+            client,
+            "describe_instances",
+            "Reservations",
+            Filters=[
+                {
+                    "Name": "instance-state-name",
+                    "Values": [
+                        "pending",
+                        "running",
+                        "stopping",
+                        "stopped"
+                    ]
+                }
+            ]
+        )
+
+        return {
+            "count": sum(
+                len(item.get("Instances", []))
+                for item in reservations
+            ),
+            "status": "ok",
+            "scope": "active_and_stopped"
+        }
+
     if resource == "volumes":
 
         client = session.client(
@@ -400,6 +434,10 @@ def get_infrastructure_inventory(account_id: str):
             "instances": [],
             "status": "pending"
         },
+        "ec2": {
+            "count": None,
+            "status": "pending"
+        },
         "volumes": {
             "count": None,
             "status": "pending",
@@ -418,7 +456,8 @@ def get_infrastructure_inventory(account_id: str):
         "eks": "EKS",
         "vpcs": "VPC",
         "rds": "RDS",
-        "volumes": "EBS volume"
+        "volumes": "EBS volume",
+        "ec2": "EC2 instance"
     }
 
     with ThreadPoolExecutor(max_workers=4) as executor:
